@@ -29,3 +29,41 @@ WorkBuddy Skill：把「想说的话」变成「发出去不出错的话」。�
 
 ```bash
 python daily-communication/scripts/polish_check.py "这个方案尽快给我"
+```
+
+从文件读取并指定渠道、输出 JSON：
+
+```bash
+python daily-communication/scripts/polish_check.py --file draft.txt --channel email --json
+```
+
+`--channel` 可选 `auto`（默认自动识别）、`chat`、`email`、`notice`。
+
+质检输出示例：
+
+```text
+质检结论：建议调整
+渠道：chat | 字数：8 | 句数：1 | 平均句长：8.0 | 最长句：8
+[建议] 模糊表达：模糊表述会让对方无法判断截止时间或标准，建议换成具体日期/数值/口径｜命中：尽快
+[建议] 行动要素：识别到请求/待办但缺明确截止时间，建议补具体日期与时刻
+注：脚本仅做模式匹配，不能替代事实与责任归属核对。
+```
+
+## 目录结构
+
+```
+daily-communication/
+├── SKILL.md                            # WorkBuddy 技能定义（含上架 frontmatter）
+├── scripts/
+│   └── polish_check.py                 # 发出前文本质检 CLI
+├── references/
+│   ├── tone-matrix.md                  # 语气参数、关系与渠道规范、措辞替换表
+│   ├── scenarios.md                    # 24 类高频场景骨架
+│   └── quality-checklist.md            # 9 项自检与高风险表述替换
+└── assets/
+    └── quick-templates.md              # 10 个填空模板
+```
+
+## License
+
+MIT — 见 [LICENSE](LICENSE)。
