@@ -1,196 +1,62 @@
-#!/usr/bin/env python3
-"""发出前文本质检：模糊表达、敬语堆砌、绝对化承诺、行动要素与渠道要素。
+# 语气参数矩阵与渠道规范
 
-用法：
-  python polish_check.py "待检文本"
-  python polish_check.py --file draft.txt --channel email
-  python polish_check.py --file draft.txt --json
-  echo "待检文本" | python polish_check.py -
-"""
+## 一、四项语气坐标
 
-import argparse
-import json
-import re
-import sys
-from pathlib import Path
+| 参数 | 低 | 中 | 高 | 调整手段 |
+|---|---|---|---|---|
+| 正式度 | 熟人闲聊 | 日常协作 | 对外/公文 | 用词（"给"→"提供"）、称谓、完整句、落款 |
+| 直接度 | 委婉铺垫 | 结论+理由 | 只要结论与动作 | 结论是否前置、是否给背景、是否留缓冲句 |
+| 温度 | 冷静公事 | 友好协作 | 关切共情 | 称呼、致谢、体谅句、收尾余温 |
+| 篇幅 | 一句话 | 3–5 句 | 完整分段 | 是否列背景、清单、附件说明 |
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+组合原则：
+- **急事 + 熟人**：直接度高、正式度低、篇幅短。不铺垫。
+- **拒绝 / 催办 / 负面反馈**：直接度中高、温度中、正式度按关系定。结论前置，忌绕圈。
+- **求人 / 申请 / 致歉**：正式度中高、温度中高、直接度中。明确请求与补偿方案，不卑微。
+- **群公告**：直接度高、温度中、正式度中。要素齐全，结构编号。
+- **对外客户**：正式度高、温度中高、直接度中。限责措辞谨慎。
 
-VAGUE = [
-    "尽快", "稍后", "回头", "这两天", "过几天", "有空", "差不多", "大概",
-    "应该吧", "适当", "尽量", " sooner or later", "asap", "soon",
-]
-OVER_POLITE = [
-    "百忙之中", "打扰了", "不好意思", "麻烦您", "万分抱歉", "实在抱歉",
-    "请多多包涵", "劳烦", "感谢您的耐心", "辛苦您了",
-]
-ABSOLUTE = [
-    "我保证", "绝对没问题", "肯定不会", "一定会", "全责", "全部由我负责",
-    "已经和领导说好", "包在我身上", "绝对", "永远", "完全没问题",
-]
-EMOTIONAL = [
-    "！！！", "!!", "？？", "怎么还没", "你总是", "你从来", "明显是你们",
-    "受不了", "随便", "都行", "反正",
-]
-REQUEST_MARKERS = ["麻烦", "请", "需要", "申请", "安排", "确认", "提交", "反馈", "发我", "给我", "提供", "回复", "改一下"]
-TIME_PATTERN = re.compile(
-    r"(\d{1,2}\s*[:：]\s*\d{2}|\d{1,2}\s*月\s*\d{1,2}\s*[日号]|"
-    r"\d{4}[-/]\d{1,2}[-/]\d{1,2}|周[一二三四五六日天]|"
-    r"今天|明天|后天|本周|下周|月底|周[一二三四五六日天]前|"
-    r"\d+\s*(天|小时|个工作日|周))"
-)
-ACTOR_PATTERN = re.compile(r"(我|您|你|麻烦|负责|@|各位|谁)")
-EMAIL_SUBJECT = re.compile(r"(主题|Subject)\s*[:：]", re.I)
-EMAIL_SALUTATION = re.compile(r"(您好|你好|各位好|大家好|老师|总|您好：)")
-EMAIL_SIGNATURE = re.compile(r"(署名|此致|敬礼|顺祝|谢谢|感谢|部门|联系方式)")
-NOTICE_PLACE = re.compile(r"(地点|位置|会议室|方式|线上|线下|链接|地址)")
+## 二、关系距离参数
 
+| 对象 | 称呼 | 正式度 | 直接度 | 温度 | 备注 |
+|---|---|---|---|---|---|
+| 上级 | 姓氏+职务 / X 总 | 高 | 中（结论前置） | 中 | 给选项与建议，不只抛问题；需决策时写明"请您确认" |
+| 平级同事 | 名字 / X 哥/姐（视习惯） | 中 | 中高 | 中 | 直说需求与时限，少用敬语 |
+| 下级 / 外包 | 名字 / 各位 | 中 | 高 | 中 | 说清标准、截止、验收口径，避免模糊词 |
+| 客户 / 供应商 | X 总 / 老师 / 姓氏+职务 | 高 | 中 | 中高 | 不轻易承诺日期、金额、责任；用"预计""以确认结果为准" |
+| 朋友 / 家人 | 昵称 | 低 | 高 | 高 | 少用书面语，不用公文腔 |
+| 陌生人 / 公开 | 您好 / 各位 | 高 | 中 | 中 | 自报身份与来意，控制篇幅 |
 
-def find_hits(text, terms):
-    low = text.lower()
-    return sorted({t.strip() for t in terms if t.strip() and t.strip().lower() in low})
+## 三、渠道规范
 
+| 渠道 | 篇幅 | 结构 | 禁忌 |
+|---|---|---|---|
+| 微信 / 钉钉单聊 | ≤ 120 字为佳 | 结论 → 要点 → 动作/时限 | 长段落、正式落款、连环消息刷屏 |
+| 工作群 | ≤ 150 字 | 编号要点 + @责任人 + 截止时间 | 群里谈个人隐私、公开点名批评、无结论的长讨论 |
+| 邮件 | 150–400 字 | 主题 → 称呼 → 结论 → 背景/清单 → 动作 → 落款 | 无主题、正文无结论、附件不提名称、抄送混乱 |
+| 公告 / 通知 | 结构化 | 事由 → 时间 → 对象 → 动作 → 联系人 | 漏时间地点、口头化、"请大家互相转告"作为唯一渠道 |
+| 正式函件 / 对外 | 完整段落 | 事由 → 依据 → 诉求 → 期限 → 署名日期 | 口语、情绪词、模糊承诺 |
 
-def split_sentences(text):
-    parts = re.split(r"[。！？!?；;\n]+", text)
-    return [p.strip() for p in parts if p.strip()]
+## 四、措辞替换速查
 
+| 生硬 / 风险表达 | 得体制达表达 |
+|---|---|
+| 你没看懂 | 我可能没说清楚，补充说明一下 |
+| 尽快给我 | 方便的话【周三 18:00】前发我，我这边好排期 |
+| 这个不行 | 这个方向暂时不太适合当前场景，建议改为…… |
+| 你们的问题 | 这环节目前有个卡点，我们一起看下怎么解 |
+| 我赶时间 | 我这边【X 点】前要提交，麻烦优先处理 |
+| 随便 / 都行 | 我这边都可以，以您方便的时间为准 |
+| 绝对没问题 / 我保证 | 按目前信息评估可行，确认【X】后即可落地 |
+| 不好意思打扰了（连用） | 保留一处即可，直接进正题 |
+| 差不多 / 应该吧 | 具体数值我核对后【X 点】前同步 |
 
-def detect_channel(text, explicit):
-    if explicit and explicit != "auto":
-        return explicit
-    if EMAIL_SUBJECT.search(text) or ("您好" in text and re.search(r"\n\s*\S{1,20}\s*$", text)):
-        return "email"
-    if re.search(r"(通知|公告)\s*[:：]?", text) and ("时间" in text or "地点" in text):
-        return "notice"
-    return "chat"
+## 五、高频避坑
 
-
-def analyze(text, channel="auto"):
-    channel = detect_channel(text, channel)
-    clean = re.sub(r"\s+", "", text)
-    sentences = split_sentences(text)
-    lengths = [len(re.sub(r"\s+", "", s)) for s in sentences]
-    issues = []
-
-    def add(level, category, message, evidence=None):
-        issues.append({"level": level, "category": category, "message": message, "evidence": evidence or []})
-
-    vague = find_hits(text, VAGUE)
-    if vague:
-        add("warn", "模糊表达", "模糊表述会让对方无法判断截止时间或标准，建议换成具体日期/数值/口径", vague)
-
-    polite = find_hits(text, OVER_POLITE)
-    if len(polite) >= 3:
-        add("warn", "敬语堆砌", "同类客套出现 3 处以上，建议减到 1 处并直接进正题", polite)
-
-    absolute = find_hits(text, ABSOLUTE)
-    if absolute:
-        add("high", "绝对化承诺", "涉及可控范围外的保证，建议改为附条件表述并明确前提", absolute)
-
-    emotional = find_hits(text, EMOTIONAL)
-    if emotional:
-        add("warn", "情绪/对抗风险", "可能被读作施压或情绪化表达，建议改为客观事实 + 具体诉求", emotional)
-
-    need_time = any(m in text for m in REQUEST_MARKERS)
-    has_time = bool(TIME_PATTERN.search(text))
-    if need_time and not has_time:
-        add("warn", "行动要素", "识别到请求/待办但缺明确截止时间，建议补具体日期与时刻")
-
-    if need_time and not ACTOR_PATTERN.search(text):
-        add("warn", "行动要素", "未指明责任人或对接人，建议明确由谁执行、向谁反馈")
-
-    if channel == "email":
-        missing = []
-        if not EMAIL_SUBJECT.search(text):
-            missing.append("主题")
-        if not EMAIL_SALUTATION.search(text):
-            missing.append("称呼")
-        if not EMAIL_SIGNATURE.search(text):
-            missing.append("落款/致谢")
-        if missing:
-            add("warn", "邮件要素", "邮件缺少：" + "、".join(missing))
-
-    if channel == "notice":
-        missing = []
-        if not TIME_PATTERN.search(text):
-            missing.append("时间")
-        if not NOTICE_PLACE.search(text):
-            missing.append("地点/方式")
-        if not re.search(r"(对象|人员|各位|全体|参加|参与)", text):
-            missing.append("对象")
-        if not re.search(r"(请|需|完成|提交|参加|到场|回复)", text):
-            missing.append("动作要求")
-        if missing:
-            add("warn", "通知要素", "通知缺少：" + "、".join(missing))
-
-    long_sents = [s for s in sentences if len(re.sub(r"\s+", "", s)) > 45]
-    if long_sents:
-        add("info", "可读性", "存在超过 45 字的长句，建议拆分（一句一个信息点）", [s[:60] + "…" for s in long_sents[:3]])
-
-    long_paras = [p.strip() for p in re.split(r"\n\s*\n", text) if len(re.sub(r"\s+", "", p)) > 180]
-    if long_paras:
-        add("info", "排版", "存在超过 180 字的段落，建议分段或改为编号列表")
-
-    if "！！" in text or "!!" in text or "？？" in text:
-        add("warn", "标点", "连续感叹号/问号易显得情绪化，建议改为陈述句")
-    if re.search(r"[，。；：][a-zA-Z0-9]", text) or re.search(r"[a-zA-Z0-9][,;:]", text):
-        add("info", "标点", "中英文标点混用，建议统一为全角中文标点")
-
-    stats = {
-        "chars": len(clean),
-        "sentences": len(sentences),
-        "avg_sentence_chars": round(sum(lengths) / len(lengths), 1) if lengths else 0,
-        "max_sentence_chars": max(lengths) if lengths else 0,
-        "channel": channel,
-    }
-    verdict = "需复核" if any(i["level"] == "high" for i in issues) else (
-        "建议调整" if issues else "可发送"
-    )
-    return {"verdict": verdict, "stats": stats, "issues": issues}
-
-
-def format_report(result):
-    s = result["stats"]
-    lines = [
-        f"质检结论：{result['verdict']}",
-        f"渠道：{s['channel']} | 字数：{s['chars']} | 句数：{s['sentences']} | 平均句长：{s['avg_sentence_chars']} | 最长句：{s['max_sentence_chars']}",
-    ]
-    if not result["issues"]:
-        lines.append("未发现明显表达风险；仍需人工核对事实、日期、金额与承诺。")
-    else:
-        label = {"high": "高危", "warn": "建议", "info": "提示"}
-        for i in result["issues"]:
-            ev = ("｜命中：" + "、".join(i["evidence"])) if i["evidence"] else ""
-            lines.append(f"[{label[i['level']]}] {i['category']}：{i['message']}{ev}")
-    lines.append("注：脚本仅做模式匹配，不能替代事实与责任归属核对。")
-    return "\n".join(lines)
-
-
-def main():
-    parser = argparse.ArgumentParser(description="日常沟通文案发出前质检")
-    parser.add_argument("text", nargs="?", default=None, help="待检文本，传 - 表示从标准输入读取")
-    parser.add_argument("--file", help="从 UTF-8 文本文件读取")
-    parser.add_argument("--channel", choices=["auto", "chat", "email", "notice"], default="auto")
-    parser.add_argument("--json", action="store_true", help="输出 JSON")
-    args = parser.parse_args()
-
-    if args.file:
-        text = Path(args.file).read_text(encoding="utf-8")
-    elif args.text == "-":
-        text = sys.stdin.read()
-    elif args.text:
-        text = args.text
-    else:
-        parser.error("请提供文本、--file 或通过标准输入传入")
-
-    if not text.strip():
-        parser.error("待检文本为空")
-
-    result = analyze(text, args.channel)
-    print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else format_report(result))
-
-
-if __name__ == "__main__":
-    main()
+1. **过度自贬**："实在抱歉打扰您百忙之中"连写三行 → 减到一句，直接说事。
+2. **被动攻击**："您要是早说就好了""按理说不该我提醒" → 改为客观事实 + 后续动作。
+3. **模糊时限**："尽快""这两天""有空的时候" → 换成具体日期与时刻。
+4. **隐形承诺**："我来看看""应该能安排" → 明确"我【X 点】前给答复"或"暂不能确认"。
+5. **责任越界**：替他人/其他部门下结论或承诺 → 加"待与【X】确认后"。
+6. **情绪外泄**：感叹号连用、"！！！"、反问句连发 → 降为陈述句 + 具体诉求。
+7. **信息倒挂**：先铺垫三屏背景才说要什么 → 结论前置。
